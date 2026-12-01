@@ -24,6 +24,10 @@ Every operation that runs on more than one system ends the day with the same que
 
 Save a mapping as JSON and load it the next day to repeat the same check in two clicks.
 
+## From exception to owner
+
+The exceptions CSV imports into [Austugal Control](https://github.com/austugal/austugal-control). Each difference, missing record or duplicate becomes a handover item with an owner, and stays in every shift handover until someone resolves it. Importing the same file twice creates nothing.
+
 ## What it handles
 
 - Comma, semicolon, tab and pipe separators, quoted cells and a byte order mark.
