@@ -1,0 +1,9 @@
+PNR,Passenger,Travel Date,Supplier,Fare,Currency,Status
+QK7H2M,Hannah Lee,2027-04-10,Coastline Air,412.00,AUD,TICKETED
+QK7H2N,Marcus Bell,2027-04-10,Coastline Air,412.00,AUD,TICKETED
+RT5P9C,Ines Duarte,2027-04-12,Bayside Rail,96.50,AUD,TICKETED
+RT5P9D,Oliver Grant,2027-04-12,Bayside Rail,96.50,AUD,CANCELLED
+ZX3L8W,Chen Wei,2027-04-15,Coastline Air,688.00,AUD,TICKETED
+ZX3L8X,Amara Okafor,2027-04-15,Coastline Air,688.00,AUD,TICKETED
+LM2D4F,Peter Novak,2027-04-18,Harbour Ferries,54.00,AUD,TICKETED
+LM2D4G,Yuki Sato,2027-04-18,Harbour Ferries,54.00,AUD,TICKETED

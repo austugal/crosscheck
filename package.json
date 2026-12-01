@@ -1,0 +1,8 @@
+{
+  "name": "crosscheck",
+  "version": "0.1.0",
+  "description": "Compare two system exports in the browser and list what is missing, duplicated or different.",
+  "license": "MIT",
+  "private": true,
+  "scripts": { "test": "node --test test/crosscheck.test.js" }
+}

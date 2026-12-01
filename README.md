@@ -1,0 +1,68 @@
+![Crosscheck: compare two system exports and see what is missing, duplicated or different. For hotels, retail and travel. Runs in your browser and uploads nothing.](assets/crosscheck-banner.svg)
+
+# Crosscheck
+
+Compare two exports from different systems and get a list of what is missing, duplicated or different.
+
+Every operation that runs on more than one system ends the day with the same question: do the two systems agree? Crosscheck answers it without a spreadsheet full of lookups.
+
+| Industry | Typical check |
+| --- | --- |
+| Hotels | PMS reservations against the channel manager, CRS or payment gateway |
+| Retail | POS receipts against the ERP or finance ledger. Stock count against system stock |
+| Travel | Bookings against a supplier or airline statement |
+
+![Crosscheck showing a hotel comparison: seven bookings matched, three different and one that exists only in the channel manager](assets/screenshot.png)
+
+## Use it
+
+Open `index.html` in a modern browser. There is nothing to install.
+
+1. Click a sample, or load two CSV files.
+2. Check the suggested mapping: the key column in each file and the column pairs to compare.
+3. Click **Compare**, then download the exceptions as CSV.
+
+Save a mapping as JSON and load it the next day to repeat the same check in two clicks.
+
+## What it handles
+
+- Comma, semicolon, tab and pipe separators, quoted cells and a byte order mark.
+- Amounts written as `1,520.00` or `1.520,00`, with currency symbols or brackets for negatives.
+- Dates written as `2027-03-02`, `02/03/2027` or `2 Mar 2027`.
+- A tolerance on number columns, so a one cent rounding difference does not raise an exception.
+- Duplicate keys, reported with their row number.
+- Column totals for each number pair on both sides.
+
+## Limits
+
+- Dates with slashes or dots are read day first. A US-style export needs converting first.
+- One key column per file. Build a combined key in the export if you need two.
+- It compares. It does not connect to any system and it does not decide which side is right.
+- Files load into browser memory. Exports above about 100,000 rows will be slow.
+
+## Data handling
+
+Files stay in the browser tab. Nothing is uploaded and nothing is stored after you close the tab. Cell content is rendered as text, never as HTML. The sample files are synthetic and contain no real guests, customers or bookings.
+
+## Test
+
+Requires Node.js 20 or newer.
+
+```sh
+npm test
+```
+
+The tests cover CSV parsing, number and date reading, tolerance, the three sample scenarios and the exceptions export.
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `index.html` | The interface |
+| `crosscheck.js` | Parsing, mapping suggestion and comparison. No dependencies. Also runs in Node |
+| `samples.js` and `samples/` | Synthetic sample exports |
+| `test/` | Automated tests |
+
+## Licence
+
+MIT. Independent personal project by Tiago Fitas. Not affiliated with any PMS, POS, ERP or booking system vendor.
