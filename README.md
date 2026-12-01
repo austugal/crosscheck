@@ -16,7 +16,7 @@ Every operation that runs on more than one system ends the day with the same que
 
 ## Use it
 
-Open `index.html` in a modern browser. There is nothing to install.
+[Open the live demo](https://austugal.github.io/crosscheck/), or open `index.html` in a modern browser. There is nothing to install.
 
 1. Click a sample, or load two CSV files.
 2. Check the suggested mapping: the key column in each file and the column pairs to compare.
