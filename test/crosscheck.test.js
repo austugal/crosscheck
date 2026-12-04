@@ -76,3 +76,28 @@ test('reconciliation exports placeholder mismatches with their original values',
   assert.strictEqual(exported.rows[0]['ERP value'], '0');
   assert.strictEqual(exported.rows[0].Difference, '');
 });
+
+test('hotel refunds demo flags only the documented exceptions', () => {
+  const { runInNewContext } = require('node:vm');
+  const context = { window: {} };
+  runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'samples.js'), 'utf8'), context);
+  const demo = context.window.CROSSCHECK_SAMPLES.hotelRefunds;
+  for (const [file, embedded] of [['hotel_refunds_pms.csv', demo.csvA], ['hotel_refunds_ledger.csv', demo.csvB]]) {
+    assert.strictEqual(embedded, fs.readFileSync(path.join(__dirname, '..', 'samples', file), 'utf8'));
+  }
+  const A = C.parseCSV(demo.csvA), B = C.parseCSV(demo.csvB);
+  const config = C.suggestMapping(A, B);
+  assert.strictEqual(config.keyA, 'Transaction ID');
+  assert.strictEqual(config.keyB, 'Transaction ID');
+  assert.strictEqual(config.pairs.find(p => p.a === 'Net Amount').type, 'number');
+  const result = C.reconcile(A.rows, B.rows, config);
+  assert.ok(result.counts.matched >= 2);
+  assert.deepStrictEqual(result.different.map(row => row.key), ['RF-1002']);
+  assert.strictEqual(result.different[0].diffs.length, 1);
+  assert.strictEqual(Math.abs(result.different[0].diffs[0].diff), 5);
+  const csv = C.parseCSV(C.exceptionsCSV(result, config, demo.labelA, demo.labelB));
+  assert.deepStrictEqual(csv.rows.map(({ Exception, Key }) => [Exception, Key]), [
+    ['Different', 'RF-1002'], ['Only in PMS', 'RF-1003'],
+    ['Only in Finance ledger', 'RV-1006'], ['Duplicate key in PMS', 'RF-1004']
+  ]);
+});
