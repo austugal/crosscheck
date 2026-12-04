@@ -33,6 +33,7 @@ The exceptions CSV imports into [Austugal Control](https://github.com/austugal/a
 - Comma, semicolon, tab and pipe separators, quoted cells and a byte order mark.
 - Amounts written as `1,520.00` or `1.520,00`, with currency symbols or brackets for negatives.
 - Dates written as `2027-03-02`, `02/03/2027` or `2 Mar 2027`.
+- Non-numeric placeholders such as `N/A` do not match zero. When neither numeric cell can be parsed, only identical trimmed text matches.
 - A tolerance on number columns, so a one cent rounding difference does not raise an exception.
 - Duplicate keys, reported with their row number.
 - Column totals for each number pair on both sides.

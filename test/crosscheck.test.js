@@ -46,3 +46,33 @@ test('exceptions export is valid CSV', () => {
   const csv = C.exceptionsCSV(C.reconcile(A.rows, B.rows, m), m, 'POS', 'ERP'); const back = C.parseCSV(csv);
   assert.strictEqual(back.headers[0], 'Exception'); assert.ok(back.rows.length >= 5);
 });
+
+test('non-numeric placeholders are not zero amounts', () => {
+  for (const value of ['N/A', 'pending', 'NaN', 'Infinity', '€', '$', '()', '.', '-']) {
+    assert.strictEqual(C.parseNumber(value), null, value);
+    assert.strictEqual(C.compareValues(value, '0', 'number', 0).equal, false, value);
+  }
+  assert.strictEqual(C.parseNumber('0'), 0);
+  assert.strictEqual(C.parseNumber('€ 0.00'), 0);
+});
+test('unparsed numeric cells compare their text instead of collapsing to a match', () => {
+  assert.strictEqual(C.compareValues('N/A', 'pending', 'number', 0).equal, false);
+  assert.strictEqual(C.compareValues('-', '.', 'number', 0).equal, false);
+  assert.strictEqual(C.compareValues('N/A', '', 'number', 0).equal, false);
+  assert.strictEqual(C.compareValues(' N/A ', 'N/A', 'number', 0).equal, true);
+  assert.strictEqual(C.compareValues(null, undefined, 'number', 0).equal, true);
+  assert.strictEqual(C.compareValues('', '  ', 'number', 0).equal, true);
+});
+test('reconciliation exports placeholder mismatches with their original values', () => {
+  const config = { keyA: 'ref', keyB: 'ref', pairs: [{ a: 'amount', b: 'amount', type: 'number', tolerance: 0.01 }] };
+  const A = [{ ref: 'R1', amount: 'N/A' }, { ref: 'R2', amount: 'pending' }, { ref: 'R3', amount: '' }];
+  const B = [{ ref: 'R1', amount: '0' }, { ref: 'R2', amount: 'N/A' }, { ref: 'R3', amount: '' }];
+  const result = C.reconcile(A, B, config);
+  assert.deepStrictEqual(result.different.map(r => r.key), ['R1', 'R2']);
+  assert.strictEqual(result.counts.matched, 1);
+  const exported = C.parseCSV(C.exceptionsCSV(result, config, 'PMS', 'ERP'));
+  assert.strictEqual(exported.rows.length, 2);
+  assert.strictEqual(exported.rows[0]['PMS value'], 'N/A');
+  assert.strictEqual(exported.rows[0]['ERP value'], '0');
+  assert.strictEqual(exported.rows[0].Difference, '');
+});

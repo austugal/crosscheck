@@ -55,6 +55,8 @@
     let neg = false;
     if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
     s = s.replace(/[^\d.,\-]/g, '');
+    // Number('') is zero; placeholders and currency-only cells are not amounts.
+    if (!/\d/.test(s)) return null;
     if (s.startsWith('-')) { neg = !neg; s = s.slice(1); }
     const lastComma = s.lastIndexOf(','), lastDot = s.lastIndexOf('.');
     if (lastComma > -1 && lastDot > -1) {
@@ -89,7 +91,10 @@
   function compareValues(a, b, type, tolerance) {
     if (type === 'number') {
       const x = parseNumber(a), y = parseNumber(b);
-      if (x === null && y === null) return { equal: true };
+      if (x === null && y === null) {
+        const raw = v => String(v === undefined || v === null ? '' : v).trim();
+        return { equal: raw(a) === raw(b) };
+      }
       if (x === null || y === null) return { equal: false };
       const diff = Math.round((y - x) * 1e6) / 1e6;
       return { equal: Math.abs(diff) <= (tolerance || 0) + 1e-9, diff };
