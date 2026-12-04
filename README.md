@@ -2,6 +2,7 @@
 
 # Crosscheck
 
+[![Reconciliation tests](https://github.com/austugal/crosscheck/actions/workflows/tests.yml/badge.svg?branch=main&event=push)](https://github.com/austugal/crosscheck/actions/workflows/tests.yml)
 [![GitHub Pages deployment](https://github.com/austugal/crosscheck/actions/workflows/pages/pages-build-deployment/badge.svg)](https://github.com/austugal/crosscheck/actions)
 
 Compare two exports from different systems and get a list of what is missing, duplicated or different.
@@ -72,7 +73,7 @@ Requires Node.js 20 or newer.
 npm test
 ```
 
-The tests cover CSV parsing, number and date reading, tolerance, the sample scenarios and the exceptions export.
+GitHub Actions runs the suite on pull requests and pushes to `main`. The tests cover CSV parsing, number and date reading, tolerance, the sample scenarios and the exceptions export.
 
 ## Files
 
