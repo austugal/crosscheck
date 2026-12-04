@@ -2,6 +2,8 @@
 
 # Crosscheck
 
+[![GitHub Pages deployment](https://github.com/austugal/crosscheck/actions/workflows/pages/pages-build-deployment/badge.svg)](https://github.com/austugal/crosscheck/actions)
+
 Compare two exports from different systems and get a list of what is missing, duplicated or different.
 
 Every operation that runs on more than one system ends the day with the same question: do the two systems agree? Crosscheck answers it without a spreadsheet full of lookups.
