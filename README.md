@@ -24,6 +24,19 @@ Every operation that runs on more than one system ends the day with the same que
 
 Save a mapping as JSON and load it the next day to repeat the same check in two clicks.
 
+## Hotel finance sample: refunds and adjustments
+
+Choose **Hotel: refunds and adjustments** and click **Compare**. The synthetic PMS and finance-ledger files use different date and amount formats. Match on the **transaction ID** so separate refunds for the same booking would not be treated as duplicates.
+
+| Expected exception | Transaction | What to check |
+| --- | --- | --- |
+| Partial refund differs | `RF-1002` | PMS shows −€35.00; finance shows −€30.00. Check the original refund. |
+| Only in PMS | `RF-1003` | Confirm the posting reached the ledger or is still pending. |
+| Duplicate in PMS | `RF-1004` | Confirm whether the export repeats a row or the posting itself is duplicated. |
+| Only in finance ledger | `RV-1006` | Trace the reversal to its source. |
+
+The full refund `RF-1001` and adjustment `AD-1005` match. The tool flags exceptions; it does not decide which entry is right or post a correction. For real data, compare exports for the same business dates and currency and use a shared transaction reference.
+
 ## From exception to owner
 
 The exceptions CSV imports into [Austugal Control](https://github.com/austugal/austugal-control). Each difference, missing record or duplicate becomes a handover item with an owner, and stays in every shift handover until someone resolves it. Importing the same file twice creates nothing.
@@ -57,7 +70,7 @@ Requires Node.js 20 or newer.
 npm test
 ```
 
-The tests cover CSV parsing, number and date reading, tolerance, the three sample scenarios and the exceptions export.
+The tests cover CSV parsing, number and date reading, tolerance, the sample scenarios and the exceptions export.
 
 ## Files
 
