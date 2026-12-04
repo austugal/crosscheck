@@ -101,3 +101,26 @@ test('hotel refunds demo flags only the documented exceptions', () => {
     ['Only in Finance ledger', 'RV-1006'], ['Duplicate key in PMS', 'RF-1004']
   ]);
 });
+
+test('the browser accepts header-only exports but rejects missing files', () => {
+  const { runInNewContext } = require('node:vm');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const source = html.match(/function parseBoth\(\)\{[\s\S]*?\n\}/)?.[0];
+  assert.ok(source, 'browser CSV gate is present');
+  const fields = Object.fromEntries(['textA', 'textB', 'infoA', 'infoB', 'loadMsg'].map(id => [id, {}]));
+  const ctx = { C, $: id => fields[id] };
+  runInNewContext(source, ctx);
+  const headers = 'Transaction ID,Net Amount\n';
+  const record = headers + 'RF-101,-25.00\n';
+  for (const [left, right, onlyA, onlyB] of [[record, headers, 1, 0], [headers, record, 0, 1], [headers, headers, 0, 0]]) {
+    fields.textA.value = left; fields.textB.value = right;
+    assert.equal(ctx.parseBoth(), true);
+    assert.deepStrictEqual([fields.infoA.textContent, fields.infoB.textContent],
+      [(left === headers ? '0' : '1') + ' rows, 2 columns', (right === headers ? '0' : '1') + ' rows, 2 columns']);
+    const result = C.reconcile(ctx.A.rows, ctx.B.rows, C.suggestMapping(ctx.A, ctx.B));
+    assert.deepStrictEqual([result.counts.onlyA, result.counts.onlyB], [onlyA, onlyB]);
+  }
+  fields.textB.value = '   \n';
+  assert.equal(ctx.parseBoth(), false);
+  assert.match(fields.loadMsg.textContent, /header row/);
+});
