@@ -112,7 +112,7 @@ function parseBoth(){
   A=C.parseCSV($('textA').value);B=C.parseCSV($('textB').value);
   $('infoA').textContent=A.headers.length?A.rows.length+' rows, '+A.headers.length+' columns':'';
   $('infoB').textContent=B.headers.length?B.rows.length+' rows, '+B.headers.length+' columns':'';
-  if(!A.rows.length||!B.rows.length){$('loadMsg').textContent='Load or paste both exports first. Each needs a header row and at least one record.';return false;}
+  if(!A.headers.length||!B.headers.length){$('loadMsg').textContent='Load or paste both exports first. Each needs a header row, even when it has no records.';return false;}
   $('loadMsg').textContent='';return true;
 }
 function fill(sel,headers,value){sel.replaceChildren(...headers.map(h=>el('option',{value:h,textContent:h})));if(value!==undefined)sel.value=value;}
