@@ -87,3 +87,7 @@ GitHub Actions runs the suite on pull requests and pushes to `main`. The tests c
 ## Licence
 
 MIT. Independent personal project by Tiago Fitas. Not affiliated with any PMS, POS, ERP or booking system vendor.
+
+### Exports with three decimal places
+
+In **Check the mapping**, choose the decimal format separately for A and B. For example, a semicolon-delimited export with `12,345` can match an export with `12.345` when you select **Decimal comma** and **Decimal dot**, respectively. Set **Total decimals** to 3 for the amount pair. Changing this setting resets that pair's tolerance to zero; then enter a non-zero tolerance only if your reconciliation calls for it. Tolerance is expressed in the same units as the source amount, and the row comparison and exception CSV retain the numeric difference. Existing saved mappings default to Auto and two decimal places unless configured otherwise.

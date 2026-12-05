@@ -49,7 +49,7 @@
     return s;
   }
 
-  function parseNumber(v) {
+  function parseNumber(v, format) {
     let s = String(v === undefined || v === null ? '' : v).trim();
     if (s === '') return null;
     let neg = false;
@@ -59,7 +59,12 @@
     if (!/\d/.test(s)) return null;
     if (s.startsWith('-')) { neg = !neg; s = s.slice(1); }
     const lastComma = s.lastIndexOf(','), lastDot = s.lastIndexOf('.');
-    if (lastComma > -1 && lastDot > -1) {
+    if (format === 'comma' || format === 'dot') {
+      // In an explicit format, accept only valid thousands groups and one decimal separator.
+      const pattern = format === 'comma' ? /^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d+)?$|^,\d+$/ : /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$|^\.\d+$/;
+      if (!pattern.test(s)) return null;
+      s = format === 'comma' ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    } else if (lastComma > -1 && lastDot > -1) {
       if (lastComma > lastDot) s = s.replace(/\./g, '').replace(',', '.');
       else s = s.replace(/,/g, '');
     } else if (lastComma > -1) {
@@ -88,9 +93,9 @@
     }
   }
 
-  function compareValues(a, b, type, tolerance) {
+  function compareValues(a, b, type, tolerance, formatA, formatB) {
     if (type === 'number') {
-      const x = parseNumber(a), y = parseNumber(b);
+      const x = parseNumber(a, formatA), y = parseNumber(b, formatB);
       if (x === null && y === null) {
         const raw = v => String(v === undefined || v === null ? '' : v).trim();
         return { equal: raw(a) === raw(b) };
@@ -108,7 +113,10 @@
     return { equal: norm(a) === norm(b) };
   }
 
-  /* config: { keyA, keyB, pairs:[{a,b,type,tolerance}], ignoreCase, stripLeadingZeros } */
+  function amountPrecision(value) {
+    return Number.isInteger(value) && value >= 0 && value <= 6 ? value : 2;
+  }
+  /* config: { keyA, keyB, numberFormatA, numberFormatB, pairs:[{a,b,type,tolerance,precision}], ignoreCase, stripLeadingZeros } */
   function reconcile(A, B, config) {
     const index = (rows, key) => {
       const map = new Map(), dups = [];
@@ -121,23 +129,25 @@
     };
     const ia = index(A, config.keyA), ib = index(B, config.keyB);
     const matched = [], different = [], onlyA = [], onlyB = [];
-    const totals = (config.pairs || []).filter(p => p.type === 'number').map(p => ({ a: p.a, b: p.b, sumA: 0, sumB: 0 }));
+    const totals = (config.pairs || []).filter(p => p.type === 'number').map(p => ({ a: p.a, b: p.b, sumA: 0, sumB: 0, precision: amountPrecision(p.precision) }));
     ia.map.forEach((ra, k) => {
       const rb = ib.map.get(k);
       if (!rb) { onlyA.push({ key: ra[config.keyA], a: ra }); return; }
       const diffs = [];
       (config.pairs || []).forEach(p => {
-        const res = compareValues(ra[p.a], rb[p.b], p.type || 'text', p.tolerance);
+        const res = compareValues(ra[p.a], rb[p.b], p.type || 'text', p.tolerance, config.numberFormatA, config.numberFormatB);
         if (!res.equal) diffs.push({ a: p.a, b: p.b, valueA: ra[p.a], valueB: rb[p.b], diff: res.diff });
       });
       (diffs.length ? different : matched).push({ key: ra[config.keyA], a: ra, b: rb, diffs });
     });
     ib.map.forEach((rb, k) => { if (!ia.map.has(k)) onlyB.push({ key: rb[config.keyB], b: rb }); });
     totals.forEach(t => {
-      A.forEach(r => { t.sumA += parseNumber(r[t.a]) || 0; });
-      B.forEach(r => { t.sumB += parseNumber(r[t.b]) || 0; });
-      t.sumA = Math.round(t.sumA * 100) / 100; t.sumB = Math.round(t.sumB * 100) / 100;
-      t.diff = Math.round((t.sumB - t.sumA) * 100) / 100;
+      A.forEach(r => { t.sumA += parseNumber(r[t.a], config.numberFormatA) || 0; });
+      B.forEach(r => { t.sumB += parseNumber(r[t.b], config.numberFormatB) || 0; });
+      const scale = 10 ** t.precision;
+      const unitsA = Math.round(t.sumA * scale), unitsB = Math.round(t.sumB * scale);
+      t.sumA = unitsA / scale; t.sumB = unitsB / scale;
+      t.diff = (unitsB - unitsA) / scale;
     });
     return {
       counts: { rowsA: A.length, rowsB: B.length, matched: matched.length, different: different.length, onlyA: onlyA.length, onlyB: onlyB.length, duplicatesA: ia.dups.length, duplicatesB: ib.dups.length },
@@ -202,5 +212,5 @@
     return toCSV(['Exception', 'Key', 'Field', labelA + ' value', labelB + ' value', 'Difference'], rows);
   }
 
-  return { detectDelimiter, parseCSV, parseNumber, parseDate, compareValues, reconcile, suggestMapping, guessType, toCSV, exceptionsCSV };
+  return { detectDelimiter, parseCSV, parseNumber, parseDate, amountPrecision, compareValues, reconcile, suggestMapping, guessType, toCSV, exceptionsCSV };
 });
