@@ -71,8 +71,13 @@ a{color:var(--accent)}
   <div><label for="keyA">Key column in A</label><select id="keyA" style="width:100%"></select></div>
   <div><label for="keyB">Key column in B</label><select id="keyB" style="width:100%"></select></div>
 </div>
+<div class="grid2" style="margin-top:10px">
+  <div><label for="numberFormatA">Number format in A</label><select id="numberFormatA" style="width:100%"><option value="auto">Auto (legacy)</option><option value="dot">Decimal dot: 1,234.567</option><option value="comma">Decimal comma: 1.234,567</option></select></div>
+  <div><label for="numberFormatB">Number format in B</label><select id="numberFormatB" style="width:100%"><option value="auto">Auto (legacy)</option><option value="dot">Decimal dot: 1,234.567</option><option value="comma">Decimal comma: 1.234,567</option></select></div>
+</div>
+<p class="small mute">For three-decimal amounts, choose each export's number format, set Total decimals to 3 and keep tolerance at 0 to flag a difference of 0.001.</p>
 <div class="row small" style="margin:10px 0"><label style="margin:0"><input type="checkbox" id="optCase" checked> Ignore upper and lower case in keys</label><label style="margin:0"><input type="checkbox" id="optZeros"> Ignore leading zeros in keys</label></div>
-<div class="scroll" style="max-height:none"><table id="pairs"><thead><tr><th>Column in A</th><th>Column in B</th><th>Compare as</th><th>Tolerance</th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="scroll" style="max-height:none"><table id="pairs"><thead><tr><th>Column in A</th><th>Column in B</th><th>Compare as</th><th>Tolerance</th><th>Total decimals</th><th></th></tr></thead><tbody></tbody></table></div>
 <div class="row" style="margin-top:10px">
   <button id="btnAdd">Add a pair</button><button class="primary" id="btnRun">Compare</button>
   <button class="ghost" id="btnSave">Save mapping</button>
@@ -117,28 +122,33 @@ function parseBoth(){
 }
 function fill(sel,headers,value){sel.replaceChildren(...headers.map(h=>el('option',{value:h,textContent:h})));if(value!==undefined)sel.value=value;}
 function pairRow(p){
-  const a=el('select',{ariaLabel:'Column in A'}),b=el('select',{ariaLabel:'Column in B'}),t=el('select',{ariaLabel:'Compare as'}),tol=el('input',{type:'number',step:'0.01',min:'0',value:p.tolerance||0,ariaLabel:'Tolerance',style:'width:90px'});
+  const a=el('select',{ariaLabel:'Column in A'}),b=el('select',{ariaLabel:'Column in B'}),t=el('select',{ariaLabel:'Compare as'}),tol=el('input',{type:'number',step:'any',min:'0',value:p.tolerance||0,ariaLabel:'Tolerance',style:'width:90px'});
   fill(a,A.headers,p.a);fill(b,B.headers,p.b);
   ['text','number','date'].forEach(x=>t.append(el('option',{value:x,textContent:x==='text'?'Text':x==='number'?'Number':'Date'})));t.value=p.type||'text';
-  const sync=()=>{tol.disabled=t.value!=='number';};t.onchange=sync;sync();
-  const tr=el('tr',{},[el('td',{},[a]),el('td',{},[b]),el('td',{},[t]),el('td',{},[tol]),el('td',{},[el('button',{textContent:'Remove',className:'ghost',onclick(){tr.remove();}})])]);
-  tr._get=()=>({a:a.value,b:b.value,type:t.value,tolerance:t.value==='number'?Number(tol.value)||0:0});
+  const precision=el('select',{ariaLabel:'Total decimals',value:'2'});
+  for(let i=0;i<=6;i++)precision.append(el('option',{value:String(i),textContent:String(i)}));
+  precision.value=String(C.amountPrecision(p.precision));
+  precision.onchange=()=>{tol.value='0';};
+  const sync=()=>{tol.disabled=precision.disabled=t.value!=='number';};t.onchange=sync;sync();
+  const tr=el('tr',{},[el('td',{},[a]),el('td',{},[b]),el('td',{},[t]),el('td',{},[tol]),el('td',{},[precision]),el('td',{},[el('button',{textContent:'Remove',className:'ghost',onclick(){tr.remove();}})])]);
+  tr._get=()=>({a:a.value,b:b.value,type:t.value,tolerance:t.value==='number'?Math.max(0,Number(tol.value)||0):0,precision:Number(precision.value)});
   return tr;
 }
 function showMapping(m){
   fill($('keyA'),A.headers,m.keyA);fill($('keyB'),B.headers,m.keyB);
+  for(const id of ['numberFormatA','numberFormatB']) $(id).value=['dot','comma'].includes(m[id])?m[id]:'auto';
   $('optCase').checked=m.ignoreCase!==false;$('optZeros').checked=!!m.stripLeadingZeros;
   const body=$('pairs').tBodies[0];body.replaceChildren(...m.pairs.filter(p=>A.headers.includes(p.a)&&B.headers.includes(p.b)).map(pairRow));
   $('mapPanel').classList.remove('hidden');
 }
 function suggest(){if(!parseBoth())return;showMapping(C.suggestMapping(A,B));$('resPanel').classList.add('hidden');$('mapPanel').scrollIntoView({behavior:'smooth',block:'nearest'});}
-function readConfig(){return{keyA:$('keyA').value,keyB:$('keyB').value,ignoreCase:$('optCase').checked,stripLeadingZeros:$('optZeros').checked,pairs:[...$('pairs').tBodies[0].rows].map(r=>r._get())};}
+function readConfig(){return{keyA:$('keyA').value,keyB:$('keyB').value,numberFormatA:$('numberFormatA').value,numberFormatB:$('numberFormatB').value,ignoreCase:$('optCase').checked,stripLeadingZeros:$('optZeros').checked,pairs:[...$('pairs').tBodies[0].rows].map(r=>r._get())};}
 
 $('btnMap').onclick=suggest;
 $('btnAdd').onclick=()=>{$('pairs').tBodies[0].append(pairRow({a:A.headers[0],b:B.headers[0],type:'text'}));};
 $('btnRun').onclick=()=>{if(!parseBoth())return;config=readConfig();result=C.reconcile(A.rows,B.rows,config);tab=result.counts.different?'different':result.counts.onlyA?'onlyA':result.counts.onlyB?'onlyB':'matched';render();$('resPanel').classList.remove('hidden');$('resPanel').scrollIntoView({behavior:'smooth',block:'nearest'});};
 $('btnSave').onclick=()=>download('crosscheck-mapping.json',JSON.stringify(Object.assign({labelA:$('labelA').value,labelB:$('labelB').value},readConfig()),null,2),'application/json');
-$('mapFile').addEventListener('change',()=>{const f=$('mapFile').files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const m=JSON.parse(r.result);if(!parseBoth())return;if(!A.headers.includes(m.keyA)||!B.headers.includes(m.keyB)){$('loadMsg').textContent='That mapping names columns these files do not have.';return;}if(m.labelA)$('labelA').value=m.labelA;if(m.labelB)$('labelB').value=m.labelB;showMapping({keyA:m.keyA,keyB:m.keyB,ignoreCase:m.ignoreCase,stripLeadingZeros:m.stripLeadingZeros,pairs:Array.isArray(m.pairs)?m.pairs:[]});}catch(e){$('loadMsg').textContent='That file is not a Crosscheck mapping.';}};r.readAsText(f);});
+$('mapFile').addEventListener('change',()=>{const f=$('mapFile').files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const m=JSON.parse(r.result);if(!parseBoth())return;if(!A.headers.includes(m.keyA)||!B.headers.includes(m.keyB)){$('loadMsg').textContent='That mapping names columns these files do not have.';return;}if(m.labelA)$('labelA').value=m.labelA;if(m.labelB)$('labelB').value=m.labelB;showMapping({keyA:m.keyA,keyB:m.keyB,numberFormatA:m.numberFormatA,numberFormatB:m.numberFormatB,ignoreCase:m.ignoreCase,stripLeadingZeros:m.stripLeadingZeros,pairs:Array.isArray(m.pairs)?m.pairs:[]});}catch(e){$('loadMsg').textContent='That file is not a Crosscheck mapping.';}};r.readAsText(f);});
 $('btnExport').onclick=()=>{if(result)download('crosscheck-exceptions.csv',C.exceptionsCSV(result,config,$('labelA').value,$('labelB').value),'text/csv');};
 function download(name,text,type){const u=URL.createObjectURL(new Blob([text],{type}));const a=el('a',{href:u,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 
@@ -146,7 +156,7 @@ function render(){
   const c=result.counts,LA=$('labelA').value,LB=$('labelB').value;
   const tiles=[['Matched',c.matched,'ok'],['Different',c.different,c.different?'warn':'ok'],['Only in '+LA,c.onlyA,c.onlyA?'bad':'ok'],['Only in '+LB,c.onlyB,c.onlyB?'bad':'ok'],['Duplicate keys',c.duplicatesA+c.duplicatesB,(c.duplicatesA+c.duplicatesB)?'warn':'ok']];
   $('tiles').replaceChildren(...tiles.map(t=>el('div',{className:'tile '+t[2]},[el('b',{textContent:String(t[1])}),el('span',{className:'small mute',textContent:t[0]})])));
-  $('totals').replaceChildren(...result.totals.map(t=>el('div',{textContent:'Total of '+t.a+' in '+LA+': '+t.sumA.toFixed(2)+'. Total of '+t.b+' in '+LB+': '+t.sumB.toFixed(2)+'. Difference: '+t.diff.toFixed(2)+'.'})));
+  $('totals').replaceChildren(...result.totals.map(t=>el('div',{textContent:'Total of '+t.a+' in '+LA+': '+t.sumA.toFixed(t.precision)+'. Total of '+t.b+' in '+LB+': '+t.sumB.toFixed(t.precision)+'. Difference: '+t.diff.toFixed(t.precision)+'.'})));
   const tabs=[['different','Different ('+c.different+')'],['onlyA','Only in '+LA+' ('+c.onlyA+')'],['onlyB','Only in '+LB+' ('+c.onlyB+')'],['dups','Duplicate keys ('+(c.duplicatesA+c.duplicatesB)+')'],['matched','Matched ('+c.matched+')']];
   $('tabs').replaceChildren(...tabs.map(t=>el('button',{role:'tab',textContent:t[1],ariaSelected:String(tab===t[0]),onclick(){tab=t[0];render();}})));
   const head=$('resTable').tHead,body=$('resTable').tBodies[0];const cap=500;
