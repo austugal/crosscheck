@@ -124,3 +124,28 @@ test('the browser accepts header-only exports but rejects missing files', () => 
   assert.equal(ctx.parseBoth(), false);
   assert.match(fields.loadMsg.textContent, /header row/);
 });
+
+test('explicit decimal formats parse ambiguous values without changing older mappings', () => {
+  assert.strictEqual(C.parseNumber('1,520'), 1520);
+  assert.strictEqual(C.parseNumber('1,520', 'comma'), 1.52);
+  assert.strictEqual(C.parseNumber('(€ 1.234,567)', 'comma'), -1234.567);
+  assert.strictEqual(C.parseNumber('USD 1,234.567', 'dot'), 1234.567);
+  assert.strictEqual(C.parseNumber('1,23.45', 'dot'), null);
+});
+test('opposite decimal conventions match and a thousandth survives totals and export', () => {
+  const exportRows = amount => C.parseCSV('transaction_id;amount\nRF-1;' + amount).rows;
+  const pair = { a: 'amount', b: 'amount', type: 'number', precision: 3, tolerance: 0 };
+  const mapping = { keyA: 'transaction_id', keyB: 'transaction_id', numberFormatA: 'comma', numberFormatB: 'dot', pairs: [pair] };
+  const saved = JSON.parse(JSON.stringify(mapping));
+  const A = exportRows('12,345');
+  const same = C.reconcile(A, exportRows('12.345'), saved);
+  assert.strictEqual(same.counts.matched, 1);
+  assert.deepStrictEqual(same.totals[0], { a: 'amount', b: 'amount', sumA: 12.345, sumB: 12.345, precision: 3, diff: 0 });
+  const result = C.reconcile(A, exportRows('12.346'), saved);
+  assert.strictEqual(result.different[0].diffs[0].diff, 0.001);
+  assert.strictEqual(result.totals[0].diff, 0.001);
+  assert.strictEqual(result.totals[0].sumB.toFixed(result.totals[0].precision), '12.346');
+  assert.strictEqual(C.parseCSV(C.exceptionsCSV(result, saved, 'A', 'B')).rows[0].Difference, '0.001');
+  saved.pairs[0].tolerance = 0.001;
+  assert.strictEqual(C.reconcile(A, exportRows('12.346'), saved).counts.matched, 1);
+});
